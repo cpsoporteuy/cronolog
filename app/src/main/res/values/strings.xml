@@ -1,0 +1,139 @@
+<resources>
+    <string name="app_name">CronoLog</string>
+
+    <!-- Status messages -->
+    <string name="status_ready">Listo para iniciar</string>
+    <string name="status_running">Cronómetro en curso</string>
+    <string name="status_paused">En pausa</string>
+    <string name="status_recording">Grabando audio · %1$s</string>
+    <string name="status_rec_paused">Audio en pausa · %1$s</string>
+
+    <!-- Actions & navigation -->
+    <string name="action_float">Flotar</string>
+    <string name="action_close_overlay">Cerrar flotante</string>
+    <string name="action_recordings">Grabaciones</string>
+    <string name="action_settings">Configuración</string>
+    <string name="action_reset">Reiniciar</string>
+    <string name="action_start">Iniciar</string>
+    <string name="action_resume">Reanudar</string>
+    <string name="action_pause">Pausar</string>
+    <string name="action_record">Grabar</string>
+    <string name="action_stop">Parar</string>
+    <string name="action_pause_audio">Pausar audio</string>
+    <string name="action_resume_audio">Reanudar audio</string>
+    <string name="action_lap">Marca</string>
+    <string name="action_compact">Compactar</string>
+    <string name="action_expand">Expandir</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_rename">Renombrar</string>
+    <string name="action_export">Exportar</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_restore_defaults">Restablecer</string>
+    <string name="action_open_app">Abrir app</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_allow">Permitir</string>
+    <string name="action_open_settings">Abrir ajustes</string>
+
+    <!-- Permissions & rationales -->
+    <string name="perm_mic_denied">Permiso de micrófono denegado. Habilítalo en los ajustes del sistema.</string>
+    <string name="perm_mic_title">Permiso de micrófono</string>
+    <string name="perm_mic_rationale">CronoLog necesita acceso al micrófono para grabar audio junto con el cronómetro. Las grabaciones se guardan únicamente en tu dispositivo.</string>
+    <string name="perm_overlay_title">Superponer sobre otras apps</string>
+    <string name="perm_overlay_rationale">Para mostrar el cronómetro transparente encima de WhatsApp, YouTube, PDF o la cámara, activa el permiso \"Mostrar sobre otras apps\" para CronoLog.</string>
+    <string name="perm_overlay_denied">Permiso de ventana superpuesta no concedido.</string>
+    <string name="error_record_start">No se pudo iniciar la grabación de audio.</string>
+    <string name="error_record_save">No se pudo guardar el archivo de audio.</string>
+    <string name="error_export">No se pudo exportar la grabación.</string>
+    <string name="error_playback">No se pudo reproducir el audio.</string>
+    <string name="error_app_not_installed">La aplicación seleccionada no está instalada.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Cronómetro y grabación</string>
+    <string name="notif_channel_desc">Mantiene activo el cronómetro y la grabación de audio con la pantalla apagada o en segundo plano.</string>
+    <string name="notif_title_recording">Grabando audio</string>
+    <string name="notif_title_rec_paused">Audio en pausa</string>
+    <string name="notif_title_running">Cronómetro activo</string>
+    <string name="notif_title_overlay">Ventana flotante activa</string>
+    <string name="notif_content_saved_local">Guardando en el dispositivo · %1$s</string>
+    <string name="notif_content_tap_to_open">Toca para abrir CronoLog</string>
+
+    <!-- Units & lap summary -->
+    <string name="unit_min">min</string>
+    <string name="unit_seg">seg</string>
+    <string name="lap_default_label">Marca %1$d</string>
+    <string name="lap_summary_single">1 marca · Última %1$s · Guardada con el audio</string>
+    <string name="lap_summary_plural">%1$d marcas · Última %2$s · Guardadas con el audio</string>
+    <string name="lap_added_toast">Marca guardada en %1$s</string>
+
+    <!-- Recordings sheet -->
+    <string name="recordings_empty_title">Sin grabaciones todavía</string>
+    <string name="recordings_empty_subtitle">Pulsa Grabar en el cronómetro para capturar audio junto con tus minutos y segundos.</string>
+    <string name="recordings_marks_prefix">Marcas:</string>
+    <string name="recordings_rename_title">Renombrar grabación</string>
+    <string name="recordings_rename_hint">Título de la grabación</string>
+    <string name="recordings_delete_title">Eliminar grabación</string>
+    <string name="recordings_delete_message">¿Seguro que quieres eliminar \"%1$s\"? Esta acción no se puede deshacer.</string>
+    <string name="recordings_exported_toast">Copia guardada en %1$s</string>
+    <string name="recordings_summary_copied">Resumen copiado al portapapeles</string>
+    <string name="share_sheet_title">Compartir grabación</string>
+    <string name="share_system">Enviar archivo (menú del sistema)</string>
+    <string name="share_whatsapp">WhatsApp</string>
+    <string name="share_telegram">Telegram</string>
+    <string name="share_email">Correo electrónico</string>
+    <string name="share_copy_summary">Copiar resumen</string>
+    <string name="share_export_copy">Guardar copia / Exportar</string>
+
+    <!-- Settings sheet -->
+    <string name="settings_section_transparency">Transparencia</string>
+    <string name="settings_opacity_label">Opacidad del fondo</string>
+    <string name="settings_preset_glass">Cristal</string>
+    <string name="settings_preset_subtle">Sutil</string>
+    <string name="settings_preset_solid">Sólido</string>
+    <string name="settings_section_style">Tipografía y colores</string>
+    <string name="settings_digit_font">Tipografía de los números</string>
+    <string name="settings_digit_weight">Grosor de los números</string>
+    <string name="settings_weight_light">Fina</string>
+    <string name="settings_weight_medium">Media</string>
+    <string name="settings_weight_bold">Gruesa</string>
+    <string name="settings_digit_color">Color de los números</string>
+    <string name="settings_surface_color">Color de fondo del cronómetro</string>
+    <string name="settings_color_auto">Auto</string>
+    <string name="settings_color_custom">Otro</string>
+    <string name="settings_hex_hint">#FFFFFF</string>
+    <string name="settings_show_units">Mostrar etiquetas \"min / seg\"</string>
+    <string name="settings_section_general">Preferencias generales</string>
+    <string name="settings_frosted_glass">Efecto cristal esmerilado</string>
+    <string name="settings_compact_mode">Tamaño compacto</string>
+    <string name="settings_sync_audio">Sincronizar audio con pausa</string>
+    <string name="settings_sync_audio_desc">Pausa y reanuda el micrófono junto con el cronómetro</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_section_storage">Dónde guardar las grabaciones</string>
+    <string name="settings_storage_app">En la app</string>
+    <string name="settings_storage_app_desc">Privado e inmediato dentro de CronoLog</string>
+    <string name="settings_storage_folder">Carpeta del equipo</string>
+    <string name="settings_storage_folder_desc">Elige cualquier carpeta con el selector del sistema</string>
+    <string name="settings_storage_public">Guardado automático</string>
+    <string name="settings_storage_public_desc">Carpetas públicas Música/CronoLog</string>
+    <string name="settings_folder_selected">Carpeta: %1$s</string>
+    <string name="settings_folder_change">Cambiar carpeta</string>
+    <string name="settings_folder_choose">Elegir carpeta</string>
+    <string name="settings_folder_remove">Quitar</string>
+    <string name="settings_section_overlay">Modo flotante</string>
+    <string name="settings_overlay_open">Superponer sobre otras apps</string>
+    <string name="settings_overlay_close">Cerrar ventana superpuesta</string>
+    <string name="settings_section_privacy">Privacidad y segundo plano</string>
+    <string name="settings_privacy_note">Todas las grabaciones y marcas de tiempo se guardan localmente en tu dispositivo. CronoLog no envía audio a servidores externos.</string>
+    <string name="settings_battery_guide">Optimización de batería</string>
+    <string name="settings_battery_guide_desc">Desactívala para evitar cortes con la pantalla bloqueada</string>
+    <string name="settings_perm_status_mic">Micrófono</string>
+    <string name="settings_perm_status_overlay">Superposición</string>
+    <string name="settings_perm_status_notif">Notificaciones</string>
+    <string name="settings_perm_granted">Activo</string>
+    <string name="settings_perm_missing">Pendiente</string>
+    <string name="settings_version">CronoLog v%1$s</string>
+    <string name="recording_default_title">Grabación %1$s</string>
+</resources>

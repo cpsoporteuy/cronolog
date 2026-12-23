@@ -1,0 +1,357 @@
+================================================================================
+ESPECIFICACIÓN COMPLETA Y CONFIGURACIÓN — CRONOLOG (ANDROID NATIVO)
+================================================================================
+Idioma de la interfaz: Español (es)
+Nombre de la app: CronoLog
+Nombre sugerido de paquete: com.cronolog.app
+Versión mínima recomendada: Android 8.0 (API 26) — Target SDK 35 (Android 15)
+Tecnología recomendada: Kotlin + Jetpack Compose + Material 3 + Foreground Service
+Propósito: Cronómetro en formato MM:SS con grabación de audio en vivo, marcas de
+tiempo y ventana flotante REALMENTE transparente superpuesta encima de otras
+apps de Android mediante SYSTEM_ALERT_WINDOW, con botones interactivos para
+grabar audio y controlar el cronómetro.
+
+================================================================================
+1. OBJETIVO PRINCIPAL Y VENTAJAS EN ANDROID NATIVO
+================================================================================
+A diferencia de la versión web (donde los navegadores bloquean la transparencia
+externa en Picture-in-Picture y los botones propios en Android), la app Android
+nativa DEBE implementar:
+1. Ventana flotante REALMENTE transparente encima de cualquier app (WhatsApp,
+   YouTube, PDF, presentaciones, cámara, inicio, etc.) usando WindowManager con
+   TYPE_APPLICATION_OVERLAY y PixelFormat.TRANSLUCENT.
+2. Opacidad regulable del fondo (5% a 100%) dejando ver el contenido real
+   detrás, manteniendo los dígitos MM:SS siempre nítidos y con alto contraste.
+3. Dos botones pequeños e inconfundibles dentro de la flotante:
+   - Botón redondo rojo sólido (●) para Grabar audio (cambia a cuadrado blanco
+     dentro de círculo rojo ■ al grabar).
+   - Botón circular Play / Pausa (▶ / ⏸) para Iniciar / Pausar el cronómetro.
+   - Pequeño botón de Reiniciar (↺) visible solo cuando elapsedMs > 0 o activo.
+4. Al abrir la ventana flotante, la Activity principal debe minimizarse
+   automáticamente usando moveTaskToBack(true) para dejar despejada la pantalla.
+5. Grabación de audio continua en segundo plano mediante un Foreground Service
+   con notificación persistente (tipo microphone), sin cortarse al cambiar de app.
+
+================================================================================
+2. PERMISOS REQUERIDOS (AndroidManifest.xml)
+================================================================================
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+Opcional según versión de Android para guardar en carpetas públicas:
+<uses-permission
+    android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+    android:maxSdkVersion="28" />
+
+Declaración de componentes en AndroidManifest.xml:
+- MainActivity (exported="true", launchMode="singleTop")
+- FloatingOverlayService (android:foregroundServiceType="microphone", exported="false")
+  Gestiona tanto la vista flotante WindowManager como el estado compartido del
+  cronómetro y MediaRecorder (vía StateFlow / repositorio singleton).
+- FileProvider para compartir archivos de audio de forma segura mediante URI
+  de contenido (content://) a WhatsApp, Telegram, Gmail, Drive, etc.
+
+Flujo de permisos en tiempo de ejecución:
+- Al pulsar "Grabar": solicitar RECORD_AUDIO (y POST_NOTIFICATIONS en Android 13+).
+  Si se deniega, mostrar mensaje en español:
+  "Permiso de micrófono denegado. Habilítalo en los ajustes del sistema."
+- Al pulsar "Flotar": comprobar Settings.canDrawOverlays(context). Si es false,
+  explicar brevemente en un diálogo y abrir:
+  Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+  Al volver con permiso concedido, lanzar el overlay y ejecutar moveTaskToBack(true).
+
+================================================================================
+3. FORMATO DE TIEMPO Y LÓGICA DEL CRONÓMETRO
+================================================================================
+- Formato estricto de visualización: MM:SS (ej. 00:00, 05:24, 102:05).
+- Nunca mostrar horas ni milisegundos en la lectura principal; los minutos
+  continúan creciendo de forma natural si superan 99 (ej. 100:00).
+- Usar SystemClock.elapsedRealtime() para evitar desfases cuando la pantalla se
+  apaga o la app pasa a segundo plano.
+- Intervalo de actualización de UI: ~100 ms.
+- Tipografía con números tabulares (fontFeatureSettings = "tnum 1, zero 0") para
+  que los dígitos no salten al cambiar y el cero NO tenga punto ni barra dentro.
+
+Estados:
+- elapsedMs: Long (milisegundos acumulados del cronómetro)
+- isRunning: Boolean
+- isRecording: Boolean
+- isRecPaused: Boolean
+- recDurationMs: Long
+- audioLevels: FloatArray(18) (18 barras verticales de nivel de micrófono real)
+- laps: List<LapMarker> (id, timeMs, label ej. "Marca 1")
+
+Reglas de sincronización:
+- Al iniciar grabación de audio cuando el cronómetro está detenido, el
+  cronómetro inicia automáticamente.
+- Opción "Sincronizar audio con pausa" (activa por defecto: true):
+  Al pausar el cronómetro mientras se graba, se pausa también MediaRecorder
+  (recorder.pause() en API 24+); al reanudar, se reanuda el audio
+  (recorder.resume()).
+- Al pulsar "Reiniciar": si hay una grabación activa, se detiene y guarda antes
+  de reiniciar el contador a 00:00 y limpiar las marcas actuales.
+- Al pulsar "Marca" (Bandera): guarda el tiempo actual (elapsedMs) en la lista
+  de marcas que quedará vinculada al audio al finalizar la grabación.
+
+================================================================================
+4. GRABACIÓN DE AUDIO Y FORMATO DE ARCHIVO
+================================================================================
+- Motor: MediaRecorder (o AudioRecord si se desea mayor control del medidor).
+- Fuente de audio: MediaRecorder.AudioSource.MIC (o VOICE_RECOGNITION).
+- Formato recomendado en Android nativo:
+  - Contenedor: MPEG_4 (.m4a) con codificador AAC (alta compatibilidad con
+    WhatsApp, Telegram, Gmail y reproductores de Android/iOS/Windows).
+  - Frecuencia de muestreo: 44100 Hz (o 48000 Hz)
+  - Bitrate: 96000 bps – 128000 bps (mono, excelente nitidez de voz y peso bajo)
+- Nombre de archivo automático: cronolog_yyyy-MM-dd_HH-mm.m4a
+- Título inicial en la lista: "Grabación HH:mm" (editable por el usuario).
+- Medidor de audio en vivo: 18 barras verticales reactivas a la amplitud real
+  del micrófono (MediaRecorder.maxAmplitude normalizado). Color rojo (#EF4444)
+  grabando, ámbar (#F59E0B) en pausa, gris translúcido en espera.
+
+================================================================================
+5. ESTRUCTURA DE PANTALLAS Y NAVEGACIÓN (UX LIMPIA)
+================================================================================
+La pantalla principal debe ser sumamente limpia y despejada:
+
+A. Barra superior mínima
+   - Izquierda: Wordmark "CronoLog" en fuente display (Outfit SemiBold).
+   - SIN botones rectangulares de "Ventana flotante" ni menú de hamburguesa ni
+     engranaje en la barra superior.
+
+B. Escenario central translúcido (protagonista)
+   - Fondo sutil con cuadrícula arquitectónica (para apreciar visualmente la
+     transparencia del widget al ajustar la opacidad).
+   - Tarjeta del cronómetro centrada:
+     * Encabezado fino de la tarjeta:
+       - Izquierda: Estado ("Listo para iniciar" / "Cronómetro en curso" /
+         "En pausa" / "Grabando audio · MM:SS" / "Audio en pausa · MM:SS")
+         con punto rojo pulsante SOLO cuando isRecording && !isRecPaused.
+       - Derecha: Botón icono Expandir/Compactar + Botón texto "Flotar"
+         (este botón lanza la ventana flotante REAL sobre otras apps y minimiza
+         la Activity principal).
+     * Lectura central grande MM:SS (tabular, sin cero punteado, con sombra
+       sutil para legibilidad incluso al 5% de opacidad).
+     * Etiquetas opcionales "min" y "seg" debajo (controlable en Configuración).
+     * Barra de 18 ondas de audio en vivo.
+     * Fila de botones táctiles (>= 44dp):
+       - Reiniciar (icono circular outline)
+       - Iniciar / Reanudar / Pausar (botón principal sólido alto contraste)
+       - Grabar / Parar (borde/relleno rojo #DC2626)
+       - Pausar / Reanudar audio (visible solo mientras isRecording == true)
+       - Marca de tiempo / Bandera
+     * Si hay marcas: línea discreta debajo "1 marca · Última MM:SS · Guardada
+       con el audio".
+
+C. Botones debajo del cronómetro (únicos dos accesos principales)
+   - Botón 1: "Grabaciones" (icono micrófono rojo + conteo discreto "· N" si > 0)
+     -> Abre panel inferior / pantalla / hoja lateral (ModalBottomSheet o Drawer)
+   - Botón 2: "Configuración" (icono engranaje)
+     -> Abre panel / hoja lateral de Configuración
+
+D. Ventana flotante del sistema (FloatingOverlayService — TYPE_APPLICATION_OVERLAY)
+   - Tamaño compacto: ~210dp – 230dp de ancho × ~118dp – 130dp de alto (se puede
+     hacer ligeramente más angosta cuando no se muestra el botón de reinicio).
+   - Arrastrable con el dedo por toda la pantalla (guardando última posición x/y).
+   - Fondo: color elegido por el usuario (o Auto) con alfa real de opacidad
+     (5%–100%), bordes redondeados (~18dp) y borde fino sutil translúcido.
+   - Si el dispositivo es Android 12+ (API 31+), aplicar efecto blur detrás
+     (WindowManager.LayoutParams.FLAG_BLUR_BEHIND o blurBehindRadius) cuando
+     "Efecto cristal esmerilado" esté activado.
+   - Contenido mínimo de la flotante:
+     * Fila superior fina: estado ("CronoLog" / "En curso" / "REC MM:SS" /
+       "PAUSA MM:SS") + botón pequeño "Abrir app" (restaurar MainActivity) +
+       botón pequeño "X" (cerrar overlay).
+     * Centro: números MM:SS grandes, gruesos, nítidos y SIN cero punteado
+       (42sp–46sp, color seleccionado, con sombra sutil de contraste para
+       leerse sobre cualquier app de fondo).
+     * Fila inferior de botones pequeños e icónicos:
+       1. Botón redondo rojo de Grabación (32dp × 32dp): círculo rojo (#EF4444)
+          en espera; fondo rojo sólido (#DC2626) con cuadrado blanco (■) grabando.
+       2. Botón circular Play / Pausa (32dp × 32dp): alto contraste (blanco con
+          icono negro en fondo oscuro, negro con icono blanco en fondo claro).
+       3. Botón pequeño Reiniciar (26dp × 26dp): visible solo cuando
+          elapsedMs > 0 || isRunning || isRecording.
+
+================================================================================
+6. PANEL DE GRABACIONES (BOTÓN "GRABACIONES")
+================================================================================
+Cada fila de grabación guardada muestra:
+- Botón circular Play / Pausa (solo 1 grabación reproduce a la vez).
+- Título editable en línea (ej. "Grabación 14:35").
+- Metadatos limpios sin cápsulas/pills separados por "·":
+  "02:14 · 19 dic, 14:35 · 1.2 MB"
+- Barra de progreso interactiva (SeekBar / Slider) con tiempo actual y total.
+- Marcas de tiempo clicables (ej. "Marcas: 00:18  01:05") que saltan el audio
+  exactamente a ese segundo y empiezan la reproducción.
+- Botones de acción a la derecha de cada grabación:
+  1. Compartir (Share2): abre hoja de compartir nativa de Android
+     (Intent.ACTION_SEND con FileProvider URI + mimeType "audio/mp4" +
+     EXTRA_TEXT con resumen de título, duración, fecha y marcas) mostrando las
+     apps más comunes: WhatsApp, Telegram, Gmail, Drive, etc., más acciones
+     rápidas dentro de la hoja:
+     - Enviar archivo (menú del sistema)
+     - WhatsApp
+     - Telegram
+     - Correo electrónico
+     - Copiar resumen (portapapeles)
+     - Guardar copia / Exportar
+  2. Renombrar (lápiz)
+  3. Exportar / Descargar copia al dispositivo
+  4. Eliminar (papelera)
+- Estado vacío amigable:
+  Icono micrófono + "Sin grabaciones todavía" + "Pulsa Grabar en el cronómetro
+  para capturar audio junto con tus minutos y segundos."
+
+================================================================================
+7. PANEL DE CONFIGURACIÓN (BOTÓN "CONFIGURACIÓN" CON ENGRANAJE)
+================================================================================
+Todas las preferencias deben persistirse en DataStore Preferences /
+SharedPreferences con los siguientes valores por defecto:
+
+A. Transparencia
+   - Opacidad del fondo: Slider de 5% a 100% (default: 55%)
+   - Atajos rápidos:
+     * Cristal: 18%
+     * Sutil:   55%
+     * Sólido:  96%
+
+B. Tipografía y colores (con botón "Restablecer")
+   - Tipografía de los números (vista previa "05:24" en cada opción, SIN cero
+     punteado — fontFeatureSettings = "tnum 1, zero 0"):
+     * Moderna:    Outfit       (DEFAULT)
+     * Condensada: Oswald
+     * Digital:    Sora
+     * Limpia:     DM Sans
+     * Mono:       IBM Plex Mono (con "zero 0" para evitar cero punteado)
+   - Grosor de los números:
+     * Fina:   400
+     * Media:  600
+     * Gruesa: 700 (DEFAULT)
+   - Color de los números (presets + selector de color hex libre "Otro"):
+     * Auto (DEFAULT: blanco #FFFFFF en fondo oscuro, negro #000000 en claro)
+     * Blanco: #FFFFFF
+     * Negro:  #000000
+     * Rojo:   #EF4444
+     * Ámbar:  #F59E0B
+     * Verde:  #22C55E
+     * Cian:   #06B6D4
+     * Azul:   #3B82F6
+   - Color de fondo del cronómetro (presets + selector hex libre "Otro"):
+     * Auto (DEFAULT: #0C0F16 en oscuro, #FFFFFF en claro)
+     * Negro:   #000000
+     * Noche:   #0F172A
+     * Pizarra: #1E293B
+     * Bosque:  #064E3B
+     * Burdeos: #450A0A
+     * Blanco:  #FFFFFF
+   - Mostrar etiquetas "min / seg": Boolean (DEFAULT: true)
+
+C. Preferencias generales (switches)
+   - Efecto cristal esmerilado: Boolean (DEFAULT: true)
+   - Tamaño compacto (tarjeta principal): Boolean (DEFAULT: false)
+   - Sincronizar audio con pausa: Boolean (DEFAULT: true)
+   - Apariencia / Tema: "dark" (DEFAULT) | "light"
+
+D. Dónde guardar las grabaciones
+   - Opciones:
+     1. Almacenamiento interno de la app ("En la app", DEFAULT)
+        -> context.filesDir/recordings/ (siempre disponible y privado)
+     2. Carpeta elegida por el usuario ("Carpeta del equipo")
+        -> Intent.ACTION_OPEN_DOCUMENT_TREE (Storage Access Framework),
+        persistir permiso con takePersistableUriPermission y guardar el URI en
+        DataStore. Mostrar nombre de la carpeta y botones "Cambiar carpeta" /
+        "Quitar".
+     3. Carpeta pública Música/Descargas ("Guardado automático")
+        -> MediaStore.Audio.Media (Android 10+) en Music/CronoLog o
+        Download/CronoLog para acceso directo desde el explorador de archivos.
+
+E. Acciones de modo flotante dentro de Configuración
+   - Botón principal: "Superponer sobre otras apps" / "Cerrar ventana superpuesta"
+     (lanza o cierra FloatingOverlayService y minimiza la Activity principal).
+
+================================================================================
+8. PALETA DE COLORES BASE Y ESTILO VISUAL
+================================================================================
+Modo oscuro (predeterminado):
+- Lienzo principal:        #0D0F14
+- Superficie de paneles:   #14171F
+- Escenario cuadrícula:    #0F1219 (líneas rgba(255,255,255,0.045), 36dp)
+- Texto principal:         #F1F5F9
+- Texto secundario:        #94A3B8
+- Borde sutil:             rgba(255, 255, 255, 0.10)
+
+Modo claro:
+- Lienzo principal:        #F4F5F7
+- Superficie de paneles:   #FFFFFF
+- Escenario cuadrícula:    #E9ECF1 (líneas rgba(15,23,42,0.05), 36dp)
+- Texto principal:         #0F172A
+- Texto secundario:        #64748B
+- Borde sutil:             rgba(15, 23, 42, 0.10)
+
+Acento funcional (exclusivo para grabación activa y errores):
+- Rojo grabación:          #DC2626 / #EF4444
+- Ámbar pausa de audio:    #F59E0B
+- Verde confirmación:      #10B981
+
+Reglas visuales:
+- Sin cápsulas/pills para metadatos estáticos (usar texto limpio con "·").
+- Sin barras laterales gruesas de color (border-l).
+- Sin indicadores o puntos pulsantes decorativos (el punto rojo solo parpadea
+  cuando el micrófono está realmente grabando).
+- Contraste alto en los números MM:SS: sombra sutil oscura detrás de dígitos
+  claros, y sombra sutil clara detrás de dígitos oscuros.
+
+================================================================================
+9. MODELO DE DATOS LOCAL (Room Database + DataStore)
+================================================================================
+Tabla recordings (Room):
+- id: String (PrimaryKey, ej. "rec_<timestamp>_<rand>")
+- title: String (ej. "Grabación 14:35")
+- createdAt: Long (epoch millis)
+- durationMs: Long
+- sizeBytes: Long
+- mimeType: String ("audio/mp4")
+- fileUri: String (path interno o content:// URI de SAF/MediaStore)
+- lapsJson: String (lista JSON de LapMarker: [{id, timeMs, label}])
+
+DataStore Preferences (cronolog_prefs):
+- opacity: Int = 55
+- blurEnabled: Boolean = true
+- isCompact: Boolean = false
+- syncRecordWithTimer: Boolean = true
+- themeMode: String = "dark"
+- saveMode: String = "app" ("app" | "folder" | "public")
+- saveFolderUri: String? = null
+- digitFont: String = "outfit"
+- digitWeight: Int = 700
+- digitColor: String = "auto"
+- surfaceColor: String = "auto"
+- showUnitLabels: Boolean = true
+- overlayPosX: Int = 40
+- overlayPosY: Int = 180
+
+================================================================================
+10. PROMPT LISTO PARA CREAR LA APP EN UN NUEVO PROYECTO ANDROID NATIVO
+================================================================================
+Crea una aplicación Android nativa en Kotlin y Jetpack Compose llamada CronoLog
+siguiendo exactamente la especificación anterior: cronómetro MM:SS sin cero
+punteado (Outfit por defecto), grabación de audio en vivo con medidor de 18
+barras y marcas de tiempo clicables, ventana flotante REALMENTE transparente
+encima de otras apps mediante SYSTEM_ALERT_WINDOW (TYPE_APPLICATION_OVERLAY)
+con opacidad regulable del 5% al 100%, efecto cristal esmerilado, minimizado
+automático de la pantalla principal al abrir la flotante, y dos botones pequeños
+dentro de la flotante (botón redondo rojo para grabar/detener y botón circular
+Play/Pausa para el cronómetro). En la pantalla principal deja únicamente la
+barra superior con el nombre CronoLog, la tarjeta translúcida del cronómetro
+con el botón Flotar, y debajo dos botones: Grabaciones (lista con reproductor,
+marcas clicables, compartir con FileProvider a WhatsApp/Telegram/correo/sistema,
+renombrar, exportar y eliminar) y Configuración (opacidad, tipografías Outfit,
+Oswald, Sora, DM Sans e IBM Plex Mono sin cero punteado, grosor, color de
+números y fondo con selector libre, tema oscuro/claro, sincronizar audio con
+pausa, cristal esmerilado, etiquetas min/seg y dónde guardar las grabaciones
+mediante almacenamiento interno, SAF o MediaStore).
+================================================================================

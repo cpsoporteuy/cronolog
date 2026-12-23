@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="." />
+        <include domain="file" path="recordings/" />
+        <include domain="file" path="datastore/" />
+        <exclude domain="file" path="recordings/temp/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="." />
+        <include domain="file" path="recordings/" />
+        <include domain="file" path="datastore/" />
+        <exclude domain="file" path="recordings/temp/" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,6 @@
+{
+  "name": "CronoLog",
+  "description": "Cronómetro MM:SS con grabación de audio en vivo, marcas de tiempo y ventana flotante transparente sobre otras aplicaciones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cronolog_bg_dark">#0D0F14</color>
+    <color name="cronolog_bg_light">#F4F5F7</color>
+    <color name="cronolog_record_red">#DC2626</color>
+</resources>
